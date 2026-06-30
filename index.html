@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>SplitBudget</title>
+    <style>
+        /* ===== ROOT VARIABLES ===== */
+        :root {
+            --bg: #f5f7fb;
+            --card: #ffffff;
+            --text: #1a1a2e;
+            --text-secondary: #6b7280;
+            --primary: #4f46e5;
+            --primary-light: #818cf8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --border: #e5e7eb;
+            --shadow: 0 2px 12px rgba(0,0,0,0.08);
+            --radius: 16px;
+            --nav-height: 70px;
+            --header-height: 60px;
+            --transition: 0.3s ease;
+        }
+
+        [data-theme="dark"] {
+            --bg: #0f0f1a;
+            --card: #1a1a2e;
+            --text: #e5e7eb;
+            --text-secondary: #9ca3af;
+            --border: #2d2d44;
+            --shadow: 0 2px 12px rgba(0,0,0,0.4);
+        }
+
+        /* ===== RESET & BASE ===== */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding-bottom: calc(var(--nav-height) + 20px);
+            transition: background var(--transition), color var(--transition);
+            min-height: 100vh;
+        }
+        input, select, textarea, button {
+            font-family: inherit;
+            font-size: 16px;
+        }
+        button { cursor: pointer; border: none; background: none; }
+        a { color: var(--primary); text-decoration: none; }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--primary-light); border-radius: 8px; }
+
+        /* ===== HEADER ===== */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--card);
+            padding: 12px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            min-height: var(--header-height);
+            transition: background var(--transition), border var(--transition);
+        }
+        .app-header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header-actions { display: flex; gap: 12px; align-items: center; }
+        .header-actions button {
+            font-size: 22px;
+            padding: 4px 8px;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            transition: background var(--transition), color var(--transition);
+        }
+        .header-actions button:hover { background: var(--border); color: var(--text); }
+        .badge-user {
+            font-size: 13px;
+            color: var(--text-secondary);
+            max-width: 100px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* ===== PAGE CONTAINER ===== */
+        .page {
+            display: none;
+            padding: 16px 18px 30px;
+            max-width: 480px;
+            margin: 0 auto;
+            animation: fadeIn 0.25s ease;
+        }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+        /* ===== BOTTOM NAV ===== */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--nav-height);
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 200;
+            padding: 0 8px 8px;
+            transition: background var(--transition), border var(--transition);
+            box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 11px;
+            color: var(--text-secondary);
+            padding: 4px 12px;
+            border-radius: 12px;
+            transition: color var(--transition), background var(--transition);
+            min-width: 56px;
+            position: relative;
+        }
+        .nav-item .icon { font-size: 24px; line-height: 1.2; }
+        .nav-item .label { margin-top: 2px; font-weight: 500; }
+        .nav-item.active { color: var(--primary); background: rgba(79, 70, 229, 0.08); }
+        .nav-item .badge {
+            position: absolute;
+            top: 2px;
+            right: 6px;
+            background: var(--danger);
+            color: white;
+            font-size: 10px;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 18px 16px;
+            box-shadow: var(--shadow);
+            margin-bottom: 16px;
+            transition: background var(--transition), box-shadow var(--transition);
+            border: 1px solid var(--border);
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        .card-value {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        .card-value.positive { color: var(--success); }
+        .card-value.negative { color: var(--danger); }
+        .card-sub {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* ===== GRID ===== */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        /* ===== FORM ===== */
+        .form-group {
+            margin-bottom: 14px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            background: var(--bg);
+            color: var(--text);
+            transition: border var(--transition), background var(--transition);
+            outline: none;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--primary);
+        }
+        .form-group textarea { resize: vertical; min-height: 60px; }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 15px;
+            transition: all var(--transition);
+            border: none;
+            width: 100%;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover { opacity: 0.85; transform: scale(0.98); }
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        .btn-success:hover { opacity: 0.85; }
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        .btn-danger:hover { opacity: 0.85; }
+        .btn-outline {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        .btn-outline:hover { background: var(--primary); color: white; }
+        .btn-sm { padding: 6px 14px; font-size: 13px; width: auto; }
+        .btn-block { width: 100%; }
+
+        /* ===== TRANSACTION LIST ===== */
+        .transaction-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .transaction-item:last-child { border-bottom: none; }
+        .tx-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        .tx-icon.income { background: rgba(16, 185, 129, 0.15); }
+        .tx-icon.expense { background: rgba(239, 68, 68, 0.15); }
+        .tx-info { flex: 1; min-width: 0; }
+        .tx-info .tx-name {
+            font-weight: 600;
+            font-size: 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .tx-info .tx-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .tx-amount {
+            font-weight: 700;
+            font-size: 16px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+        .tx-amount.income { color: var(--success); }
+        .tx-amount.expense { color: var(--danger); }
+        .tx-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .tx-actions button {
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 16px;
+            color: var(--text-secondary);
+            transition: background var(--transition);
+        }
+        .tx-actions button:hover { background: var(--border); }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--card);
+            border-radius: 24px 24px 0 0;
+            padding: 24px 20px 32px;
+            max-width: 480px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+            transition: background var(--transition);
+        }
+        @keyframes slideUp { from { transform:translateY(60px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+        .modal-header h2 { font-size: 20px; }
+        .modal-close {
+            font-size: 28px;
+            color: var(--text-secondary);
+            padding: 0 8px;
+        }
+
+        /* ===== QR SCANNER ===== */
+        #scanner-container {
+            width: 100%;
+            aspect-ratio: 1/1;
+            background: #000;
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 12px;
+        }
+        #scanner-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        #scanner-container .scan-overlay {
+            position: absolute;
+            inset: 0;
+            border: 4px solid rgba(79, 70, 229, 0.5);
+            border-radius: 16px;
+            pointer-events: none;
+            box-shadow: inset 0 0 0 9999px rgba(0,0,0,0.3);
+        }
+        #scan-result {
+            background: var(--bg);
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            word-break: break-all;
+            max-height: 100px;
+            overflow-y: auto;
+            margin-top: 8px;
+        }
+
+        /* ===== BUDGET PROGRESS ===== */
+        .budget-bar {
+            width: 100%;
+            height: 10px;
+            background: var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+        .budget-bar .fill {
+            height: 100%;
+            border-radius: 8px;
+            transition: width 0.5s ease;
+            background: var(--success);
+        }
+        .budget-bar .fill.warning { background: var(--warning); }
+        .budget-bar .fill.danger { background: var(--danger); }
+
+        /* ===== TOAST ===== */
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            max-width: 420px;
+            width: 90%;
+        }
+        .toast {
+            background: var(--card);
+            color: var(--text);
+            padding: 14px 18px;
+            border-radius: 14px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+            border-left: 5px solid var(--primary);
+            margin-bottom: 8px;
+            animation: slideDown 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            border: 1px solid var(--border);
+        }
+        .toast.success { border-left-color: var(--success); }
+        .toast.error { border-left-color: var(--danger); }
+        .toast.warning { border-left-color: var(--warning); }
+        @keyframes slideDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
+
+        /* ===== UTILITY ===== */
+        .text-center { text-align: center; }
+        .text-muted { color: var(--text-secondary); }
+        .mt-8 { margin-top: 8px; }
+        .mt-12 { margin-top: 12px; }
+        .mt-16 { margin-top: 16px; }
+        .flex { display: flex; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .gap-8 { gap: 8px; }
+        .gap-12 { gap: 12px; }
+        .hidden { display: none !important; }
+        .w-full { width: 100%; }
+        .fw-700 { font-weight: 700; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 400px) {
+            .grid-3 { grid-template-columns: 1fr 1fr; }
+            .card-value { font-size: 22px; }
+            .nav-item .label { font-size: 10px; }
+            .nav-item { min-width: 48px; padding: 2px 8px; }
+        }
+        @media (min-width: 600px) {
+            body { padding: 0 20px 90px; }
+            .page { max-width: 540px; }
+            .bottom-nav { max-width: 600px; left: 50%; transform: translateX(-50%); border-radius: 20px 20px 0 0; }
+        }
+
+        /* ===== PRINT ===== */
+        @media print {
+            .bottom-nav, .app-header { display: none; }
+            .page { display: block !important; padding: 20px; }
+            .card { break-inside: avoid; box-shadow: none; border: 1px solid #ddd; }
+            body { background: white; color: black; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== TOAST CONTAINER ===== -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ===== HEADER ===== -->
+    <header class="app-header">
+        <h1>💰 SplitBudget</h1>
+        <div class="header-actions">
+            <span class="badge-user" id="userDisplay">Offline</span>
+            <button onclick="toggleTheme()" title="Toggle Theme">🌓</button>
+            <button onclick="logout()" title="Logout" id="logoutBtn" style="display:none;">🚪</button>
+        </div>
+    </header>
+
+    <!-- ===== PAGE: LOGIN ===== -->
+    <div class="page active" id="page-login">
+        <div class="card" style="margin-top:20px;">
+            <h2 style="margin-bottom:16px;">Selamat Datang 👋</h2>
+            <p class="text-muted" style="margin-bottom:20px;">Masuk atau daftar untuk mulai mencatat keuangan</p>
+
+            <div style="display:flex;gap:10px;margin-bottom:18px;">
+                <button class="btn btn-primary" onclick="showLoginForm('email')" style="flex:1;">Email</button>
+                <button class="btn btn-outline" onclick="showLoginForm('phone')" style="flex:1;">No HP</button>
+            </div>
+
+            <div id="loginFormContainer">
+                <div class="form-group">
+                    <label id="loginLabel">Email</label>
+                    <input type="text" id="loginInput" placeholder="email@example.com" />
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" />
+                </div>
+                <button class="btn btn-primary" onclick="handleLogin()">Masuk</button>
+                <p class="text-center mt-12 text-muted" style="font-size:14px;">
+                    Belum punya akun? <a href="#" onclick="showRegister()">Daftar</a>
+                </p>
+            </div>
+
+            <div id="registerFormContainer" style="display:none;">
+                <div class="form-group">
+                    <label id="regLabel">Email</label>
+                    <input type="text" id="regInput" placeholder="email@example.com" />
+                </div>
+                <div class="form-group">
+                    <label>Nama</label>
+                    <input type="text" id="regName" placeholder="Nama lengkap" />
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="regPassword" placeholder="••••••••" />
+                </div>
+                <button class="btn btn-success" onclick="handleRegister()">Daftar</button>
+                <p class="text-center mt-12 text-muted" style="font-size:14px;">
+                    Sudah punya akun? <a href="#" onclick="showLogin()">Masuk</a>
+                </p>
+            </div>
+        </div>
+        <p class="text-center text-muted" style="font-size:12px;margin-top:12px;">Data tersimpan di perangkat Anda (LocalStorage)</p>
+    </div>
+
+    <!-- ===== PAGE: DASHBOARD ===== -->
+    <div class="page" id="page-dashboard">
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">💰 Total Saldo</div>
+                <div class="card-value" id="totalBalance">Rp0</div>
+            </div>
+            <div class="card">
+                <div class="card-title">📊 Sisa Budget</div>
+                <div class="card-value" id="remainingBudget">Rp0</div>
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">📈 Pemasukan</div>
+                <div class="card-value positive" id="totalIncome">Rp0</div>
+            </div>
+            <div class="card">
+                <div class="card-title">📉 Pengeluaran</div>
+                <div class="card-value negative" id="totalExpense">Rp0</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="flex-between">
+                <span class="card-title">📋 Budget Bulanan</span>
+                <button class="btn btn-sm btn-primary" onclick="openModal('budgetModal')">Atur</button>
+            </div>
+            <div class="flex-between mt-8">
+                <span id="budgetDisplay">Rp0</span>
+                <span id="budgetUsedDisplay">0%</span>
+            </div>
+            <div class="budget-bar">
+                <div class="fill" id="budgetFill" style="width:0%;"></div>
+            </div>
+            <div class="flex-between text-muted" style="font-size:12px;margin-top:4px;">
+                <span>Terpakai: <span id="budgetUsedAmount">Rp0</span></span>
+                <span>Sisa: <span id="budgetRemainAmount">Rp0</span></span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="flex-between">
+                <span class="card-title">🔄 Transaksi Terbaru</span>
+                <button class="btn btn-sm btn-outline" onclick="navigateTo('transactions')">Lihat Semua</button>
+            </div>
+            <div id="recentTransactions">
+                <p class="text-muted text-center" style="padding:20px 0;">Belum ada transaksi</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== PAGE: TRANSACTIONS ===== -->
+    <div class="page" id="page-transactions">
+        <div class="flex-between" style="margin-bottom:12px;">
+            <h2>📋 Transaksi</h2>
+            <button class="btn btn-sm btn-primary" onclick="openModal('txModal')">+ Tambah</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline" onclick="filterTx('all')" data-filter="all">Semua</button>
+            <button class="btn btn-sm btn-outline" onclick="filterTx('income')" data-filter="income">Pemasukan</button>
+            <button class="btn btn-sm btn-outline" onclick="filterTx('expense')" data-filter="expense">Pengeluaran</button>
+        </div>
+        <div id="transactionList">
+            <p class="text-muted text-center" style="padding:30px 0;">Belum ada transaksi</p>
+        </div>
+    </div>
+
+    <!-- ===== PAGE: QRIS ===== -->
+    <div class="page" id="page-qris">
+        <h2 style="margin-bottom:12px;">📷 Scan QRIS</h2>
+        <div class="card">
+            <button class="btn btn-primary" onclick="startScanner()" id="scanBtn">📸 Mulai Scan</button>
+            <div id="scanner-container" style="display:none;">
+                <video id="video" autoplay playsinline></video>
+                <div class="scan-overlay"></div>
+            </div>
+            <div id="scanResult" style="display:none;">
+                <div class="flex-between">
+                    <span class="fw-700">Hasil Scan:</span>
+                    <button class="btn btn-sm btn-success" onclick="saveQRResult()">💾 Simpan</button>
+                </div>
+                <div id="scan-result-content" style="background:var(--bg);padding:12px;border-radius:12px;font-size:13px;word-break:break-all;margin-top:6px;"></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="flex-between">
+                <span class="card-title">📜 Riwayat QRIS</span>
+                <button class="btn btn-sm btn-danger" onclick="clearQRHistory()">Hapus Semua</button>
+            </div>
+            <div id="qrHistory">
+                <p class="text-muted text-center" style="padding:16px 0;">Belum ada scan QRIS</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== PAGE: BUDGET ===== -->
+    <div class="page" id="page-budget">
+        <h2 style="margin-bottom:12px;">🎯 Budget Planner</h2>
+        <div class="card">
+            <div class="card-title">Harian</div>
+            <div class="flex-between">
+                <span id="dailyBudgetDisplay">Rp0</span>
+                <button class="btn btn-sm btn-primary" onclick="setBudget('daily')">Atur</button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">Mingguan</div>
+            <div class="flex-between">
+                <span id="weeklyBudgetDisplay">Rp0</span>
+                <button class="btn btn-sm btn-primary" onclick="setBudget('weekly')">Atur</button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">Bulanan</div>
+            <div class="flex-between">
+                <span id="monthlyBudgetDisplay">Rp0</span>
+                <button class="btn btn-sm btn-primary" onclick="setBudget('monthly')">Atur</button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">🔔 Alarm Budget</div>
+            <div class="form-group">
+                <label>Notifikasi di:</label>
+                <select id="alarmThreshold" onchange="saveAlarmThreshold()">
+                    <option value="75">75%</option>
+                    <option value="90">90%</option>
+                    <option value="100">100%</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="testAlarm()">🔊 Uji Alarm</button>
+        </div>
+    </div>
+
+    <!-- ===== PAGE: SETTINGS ===== -->
+    <div class="page" id="page-settings">
+        <h2 style="margin-bottom:12px;">⚙️ Pengaturan</h2>
+        <div class="card">
+            <div class="card-title">📤 Export Data</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-primary" onclick="exportCSV()">📊 CSV</button>
+                <button class="btn btn-sm btn-primary" onclick="exportJSON()">📄 JSON</button>
+                <button class="btn btn-sm btn-primary" onclick="printReport()">🖨️ Print</button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">🌓 Tema</div>
+            <button class="btn btn-outline" onclick="toggleTheme()">Ganti Tema</button>
+        </div>
+        <div class="card">
+            <div class="card-title">💾 Data</div>
+            <button class="btn btn-danger" onclick="clearAllData()">🗑️ Hapus Semua Data</button>
+        </div>
+        <div class="card">
+            <div class="card-title">📱 Tentang</div>
+            <p class="text-muted" style="font-size:13px;">SplitBudget v1.0<br>Data tersimpan di LocalStorage<br>Offline - 1 File HTML</p>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: TRANSACTION ===== -->
+    <div class="modal-overlay" id="txModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="txModalTitle">Tambah Transaksi</h2>
+                <button class="modal-close" onclick="closeModal('txModal')">✕</button>
+            </div>
+            <form id="txForm" onsubmit="saveTransaction(event)">
+                <input type="hidden" id="txId" value="" />
+                <div class="form-group">
+                    <label>Jenis</label>
+                    <select id="txType" required>
+                        <option value="income">💰 Pemasukan</option>
+                        <option value="expense">💸 Pengeluaran</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Nominal (Rp)</label>
+                    <input type="number" id="txAmount" placeholder="0" required min="1" />
+                </div>
+                <div class="form-group">
+                    <label>Merchant / Keterangan</label>
+                    <input type="text" id="txMerchant" placeholder="Nama toko / merchant" required />
+                </div>
+                <div class="form-group">
+                    <label>Kategori</label>
+                    <select id="txCategory">
+                        <option value="Makanan">🍔 Makanan</option>
+                        <option value="Transportasi">🚗 Transportasi</option>
+                        <option value="Belanja">🛍️ Belanja</option>
+                        <option value="Hiburan">🎮 Hiburan</option>
+                        <option value="Kesehatan">🏥 Kesehatan</option>
+                        <option value="Pendidikan">📚 Pendidikan</option>
+                        <option value="Tagihan">🧾 Tagihan</option>
+                        <option value="Lainnya">📌 Lainnya</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Tanggal</label>
+                    <input type="date" id="txDate" required />
+                </div>
+                <div class="form-group">
+                    <label>Catatan (opsional)</label>
+                    <textarea id="txNote" placeholder="Catatan tambahan..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan Transaksi</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: BUDGET ===== -->
+    <div class="modal-overlay" id="budgetModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Atur Budget Bulanan</h2>
+                <button class="modal-close" onclick="closeModal('budgetModal')">✕</button>
+            </div>
+            <div class="form-group">
+                <label>Budget Bulanan (Rp)</label>
+                <input type="number" id="budgetInput" placeholder="Masukkan nominal budget" min="0" />
+            </div>
+            <button class="btn btn-primary" onclick="saveBudget()">Simpan Budget</button>
+        </div>
+    </div>
+
+    <!-- ===== BOTTOM NAVIGATION ===== -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="navigateTo('dashboard')" data-page="dashboard">
+            <span class="icon">🏠</span>
+            <span class="label">Beranda</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('transactions')" data-page="transactions">
+            <span class="icon">📋</span>
+            <span class="label">Transaksi</span>
+            <span class="badge" id="txBadge" style="display:none;">0</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('qris')" data-page="qris">
+            <span class="icon">📷</span>
+            <span class="label">QRIS</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('budget')" data-page="budget">
+            <span class="icon">🎯</span>
+            <span class="label">Budget</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('settings')" data-page="settings">
+            <span class="icon">⚙️</span>
+            <span class="label">Settings</span>
+        </div>
+    </nav>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script>
+        // ============================================================
+        //  DATA LAYER
+        // ============================================================
+        const APP_KEY = 'splitbudget_data';
+        const SESSION_KEY = 'splitbudget_session';
+
+        function getDefaultData() {
+            return {
+                users: [],
+                transactions: [],
+                budgets: { daily: 0, weekly: 0, monthly: 0 },
+                alarmThreshold: 75,
+                qrHistory: [],
+                theme: 'light'
+            };
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(APP_KEY);
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    // Merge with defaults to handle missing fields
+                    const def = getDefaultData();
+                    for (let k in def) {
+                        if (!(k in data)) data[k] = def[k];
+                    }
+                    return data;
+                }
+            } catch (e) { console.error('Load data error', e); }
+            return getDefaultData();
+        }
+
+        function saveData(data) {
+            localStorage.setItem(APP_KEY, JSON.stringify(data));
+        }
+
+        function getSession() {
+            try {
+                const raw = localStorage.getItem(SESSION_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return null;
+        }
+
+        function setSession(user) {
+            localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+        }
+
+        function clearSession() {
+            localStorage.removeItem(SESSION_KEY);
+        }
+
+        function getCurrentUser() {
+            const session = getSession();
+            if (!session) return null;
+            const data = loadData();
+            return data.users.find(u => u.id === session.id) || null;
+        }
+
+        function getTransactions() {
+            const data = loadData();
+            return data.transactions || [];
+        }
+
+        function saveTransactions(txs) {
+            const data = loadData();
+            data.transactions = txs;
+            saveData(data);
+        }
+
+        // ============================================================
+        //  AUTH
+        // ============================================================
+        let loginMode = 'email'; // email | phone
+
+        function showLoginForm(mode) {
+            loginMode = mode;
+            document.getElementById('loginFormContainer').style.display = 'block';
+            document.getElementById('registerFormContainer').style.display = 'none';
+            const label = mode === 'email' ? 'Email' : 'Nomor HP';
+            document.getElementById('loginLabel').textContent = label;
+            document.getElementById('loginInput').placeholder = mode === 'email' ? 'email@example.com' : '08123456789';
+        }
+
+        function showRegister() {
+            document.getElementById('loginFormContainer').style.display = 'none';
+            document.getElementById('registerFormContainer').style.display = 'block';
+            const label = loginMode === 'email' ? 'Email' : 'Nomor HP';
+            document.getElementById('regLabel').textContent = label;
+            document.getElementById('regInput').placeholder = loginMode === 'email' ? 'email@example.com' : '08123456789';
+        }
+
+        function showLogin() {
+            document.getElementById('loginFormContainer').style.display = 'block';
+            document.getElementById('registerFormContainer').style.display = 'none';
+        }
+
+        function handleLogin() {
+            const input = document.getElementById('loginInput').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            if (!input || !password) {
+                toast('Harap isi semua field', 'error');
+                return;
+            }
+            const data = loadData();
+            let user = null;
+            if (loginMode === 'email') {
+                user = data.users.find(u => u.email === input && u.password === password);
+            } else {
+                user = data.users.find(u => u.phone === input && u.password === password);
+            }
+            if (!user) {
+                toast('Login gagal. Periksa email/HP dan password.', 'error');
+                return;
+            }
+            setSession(user);
+            toast('Selamat datang, ' + user.name + '!', 'success');
+            renderApp();
+        }
+
+        function handleRegister() {
+            const input = document.getElementById('regInput').value.trim();
+            const name = document.getElementById('regName').value.trim();
+            const password = document.getElementById('regPassword').value.trim();
+            if (!input || !name || !password) {
+                toast('Harap isi semua field', 'error');
+                return;
+            }
+            const data = loadData();
+            // Check duplicate
+            let exists = false;
+            if (loginMode === 'email') {
+                exists = data.users.some(u => u.email === input);
+            } else {
+                exists = data.users.some(u => u.phone === input);
+            }
+            if (exists) {
+                toast(loginMode === 'email' ? 'Email sudah terdaftar' : 'Nomor HP sudah terdaftar', 'error');
+                return;
+            }
+            const newUser = {
+                id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                name: name,
+                password: password,
+                email: loginMode === 'email' ? input : '',
+                phone: loginMode === 'phone' ? input : '',
+                createdAt: new Date().toISOString()
+            };
+            data.users.push(newUser);
+            saveData(data);
+            setSession(newUser);
+            toast('Pendaftaran berhasil!', 'success');
+            renderApp();
+        }
+
+        function logout() {
+            clearSession();
+            renderApp();
+            toast('Anda telah logout', 'warning');
+        }
+
+        // ============================================================
+        //  NAVIGATION
+        // ============================================================
+        function navigateTo(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + page).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            const navItem = document.querySelector('.nav-item[data-page="' + page + '"]');
+            if (navItem) navItem.classList.add('active');
+            // Refresh data on navigate
+            if (page === 'dashboard') renderDashboard();
+            if (page === 'transactions') renderTransactions();
+            if (page === 'qris') renderQRHistory();
+            if (page === 'budget') renderBudgetSettings();
+        }
+
+        // ============================================================
+        //  MODAL
+        // ============================================================
+        function openModal(id) {
+            document.getElementById(id).classList.add('open');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        // Close modal on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(el => {
+            el.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('open');
+                }
+            });
+        });
+
+        // ============================================================
+        //  TOAST
+        // ============================================================
+        function toast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            el.className = 'toast ' + type;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-10px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        // ============================================================
+        //  THEME
+        // ============================================================
+        function toggleTheme() {
+            const html = document.documentElement;
+            const current = html.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            const data = loadData();
+            data.theme = next;
+            saveData(data);
+        }
+
+        function loadTheme() {
+            const data = loadData();
+            if (data.theme) {
+                document.documentElement.setAttribute('data-theme', data.theme);
+            }
+        }
+
+        // ============================================================
+        //  DASHBOARD
+        // ============================================================
+        function renderDashboard() {
+            const user = getCurrentUser();
+            if (!user) return;
+            const txs = getTransactions();
+            const totalIncome = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+            const totalExpense = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+            const balance = totalIncome - totalExpense;
+
+            document.getElementById('totalBalance').textContent = formatRupiah(balance);
+            document.getElementById('totalIncome').textContent = formatRupiah(totalIncome);
+            document.getElementById('totalExpense').textContent = formatRupiah(totalExpense);
+
+            // Budget
+            const data = loadData();
+            const monthlyBudget = data.budgets?.monthly || 0;
+            const used = totalExpense;
+            const remaining = monthlyBudget - used;
+            document.getElementById('remainingBudget').textContent = formatRupiah(remaining > 0 ? remaining : 0);
+            document.getElementById('budgetDisplay').textContent = formatRupiah(monthlyBudget);
+            const pct = monthlyBudget > 0 ? Math.min(100, (used / monthlyBudget) * 100) : 0;
+            document.getElementById('budgetUsedDisplay').textContent = pct.toFixed(0) + '%';
+            document.getElementById('budgetUsedAmount').textContent = formatRupiah(used);
+            document.getElementById('budgetRemainAmount').textContent = formatRupiah(Math.max(0, remaining));
+            const fill = document.getElementById('budgetFill');
+            fill.style.width = pct + '%';
+            fill.className = 'fill' + (pct >= 90 ? ' danger' : pct >= 75 ? ' warning' : '');
+
+            // Recent transactions
+            const recent = txs.slice(-5).reverse();
+            const container = document.getElementById('recentTransactions');
+            if (recent.length === 0) {
+                container.innerHTML = '<p class="text-muted text-center" style="padding:20px 0;">Belum ada transaksi</p>';
+            } else {
+                container.innerHTML = recent.map(t => renderTxItem(t)).join('');
+            }
+
+            // Check budget alarm
+            if (monthlyBudget > 0 && pct >= (data.alarmThreshold || 75)) {
+                const threshold = data.alarmThreshold || 75;
+                const key = 'alarm_triggered_' + threshold + '_' + Math.floor(used / 1000);
+                if (!localStorage.getItem(key)) {
+                    localStorage.setItem(key, '1');
+                    showBudgetAlarm(pct, remaining, threshold);
+                }
+            } else {
+                // Clear alarms when below threshold
+                const keys = Object.keys(localStorage);
+                keys.filter(k => k.startsWith('alarm_triggered_')).forEach(k => localStorage.removeItem(k));
+            }
+
+            // Update badge
+            const badge = document.getElementById('txBadge');
+            if (txs.length > 0) {
+                badge.style.display = 'flex';
+                badge.textContent = txs.length;
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        function showBudgetAlarm(pct, remaining, threshold) {
+            const msg = `⚠️ Budget Bulanan telah mencapai ${pct.toFixed(0)}%. Sisa budget ${formatRupiah(Math.max(0, remaining))}.`;
+            toast(msg, 'warning');
+            // Play beep
+            try {
+                const ctx = new(window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = 800;
+                osc.type = 'square';
+                gain.gain.value = 0.3;
+                osc.start();
+                setTimeout(() => { osc.stop(); }, 500);
+                setTimeout(() => {
+                    const osc2 = ctx.createOscillator();
+                    const gain2 = ctx.createGain();
+                    osc2.connect(gain2);
+                    gain2.connect(ctx.destination);
+                    osc2.frequency.value = 1000;
+                    osc2.type = 'square';
+                    gain2.gain.value = 0.3;
+                    osc2.start();
+                    setTimeout(() => { osc2.stop(); }, 500);
+                }, 600);
+            } catch (e) { /* no audio */ }
+
+            // WhatsApp quick send
+            const data = loadData();
+            const user = getCurrentUser();
+            if (user && user.phone) {
+                const phone = user.phone.replace(/[^0-9]/g, '');
+                if (phone.length > 0) {
+                    const text = `Budget Bulanan saya telah mencapai ${pct.toFixed(0)}%. Sisa budget ${formatRupiah(Math.max(0, remaining))}. - SplitBudget`;
+                    const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+                    if (confirm('Kirim notifikasi via WhatsApp?')) {
+                        window.open(url, '_blank');
+                    }
+                }
+            }
+        }
+
+        function formatRupiah(amount) {
+            if (amount === undefined || amount === null) amount = 0;
+            return 'Rp' + Math.round(amount).toLocaleString('id-ID');
+        }
+
+        function renderTxItem(tx) {
+            const isIncome = tx.type === 'income';
+            const icon = isIncome ? '📈' : '📉';
+            const cls = isIncome ? 'income' : 'expense';
+            const sign = isIncome ? '+' : '-';
+            const date = new Date(tx.date);
+            const dateStr = date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+            return `
+                <div class="transaction-item">
+                    <div class="tx-icon ${cls}">${icon}</div>
+                    <div class="tx-info">
+                        <div class="tx-name">${escHtml(tx.merchant || 'Tanpa nama')}</div>
+                        <div class="tx-meta">${escHtml(tx.category || 'Lainnya')} • ${dateStr}</div>
+                    </div>
+                    <div class="tx-amount ${cls}">${sign}${formatRupiah(tx.amount)}</div>
+                    <div class="tx-actions">
+                        <button onclick="editTransaction('${tx.id}')" title="Edit">✏️</button>
+                        <button onclick="deleteTransaction('${tx.id}')" title="Hapus">🗑️</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function escHtml(str) {
+            if (!str) return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ============================================================
+        //  TRANSACTIONS
+        // ============================================================
+        let currentFilter = 'all';
+
+        function renderTransactions() {
+            const txs = getTransactions();
+            let filtered = txs;
+            if (currentFilter === 'income') filtered = txs.filter(t => t.type === 'income');
+            else if (currentFilter === 'expense') filtered = txs.filter(t => t.type === 'expense');
+
+            const container = document.getElementById('transactionList');
+            if (filtered.length === 0) {
+                container.innerHTML = '<p class="text-muted text-center" style="padding:30px 0;">Tidak ada transaksi</p>';
+            } else {
+                container.innerHTML = filtered.map(t => renderTxItem(t)).join('');
+            }
+
+            // Update filter buttons
+            document.querySelectorAll('[data-filter]').forEach(btn => {
+                btn.classList.toggle('btn-primary', btn.dataset.filter === currentFilter);
+                btn.classList.toggle('btn-outline', btn.dataset.filter !== currentFilter);
+            });
+        }
+
+        function filterTx(filter) {
+            currentFilter = filter;
+            renderTransactions();
+        }
+
+        function openTxModal(tx = null) {
+            const modal = document.getElementById('txModal');
+            document.getElementById('txModalTitle').textContent = tx ? 'Edit Transaksi' : 'Tambah Transaksi';
+            document.getElementById('txId').value = tx ? tx.id : '';
+            document.getElementById('txType').value = tx ? tx.type : 'expense';
+            document.getElementById('txAmount').value = tx ? tx.amount : '';
+            document.getElementById('txMerchant').value = tx ? tx.merchant : '';
+            document.getElementById('txCategory').value = tx ? tx.category : 'Lainnya';
+            document.getElementById('txDate').value = tx ? tx.date : new Date().toISOString().slice(0, 10);
+            document.getElementById('txNote').value = tx ? tx.note || '' : '';
+            openModal('txModal');
+        }
+
+        function saveTransaction(e) {
+            e.preventDefault();
+            const id = document.getElementById('txId').value;
+            const type = document.getElementById('txType').value;
+            const amount = parseFloat(document.getElementById('txAmount').value);
+            const merchant = document.getElementById('txMerchant').value.trim();
+            const category = document.getElementById('txCategory').value;
+            const date = document.getElementById('txDate').value;
+            const note = document.getElementById('txNote').value.trim();
+
+            if (!amount || amount <= 0) {
+                toast('Masukkan nominal yang valid', 'error');
+                return;
+            }
+            if (!merchant) {
+                toast('Masukkan nama merchant', 'error');
+                return;
+            }
+            if (!date) {
+                toast('Pilih tanggal', 'error');
+                return;
+            }
+
+            const txs = getTransactions();
+            const now = new Date().toISOString();
+            if (id) {
+                // Edit
+                const idx = txs.findIndex(t => t.id === id);
+                if (idx >= 0) {
+                    txs[idx] = { ...txs[idx], type, amount, merchant, category, date, note };
+                }
+                toast('Transaksi diperbarui', 'success');
+            } else {
+                // New
+                const newTx = {
+                    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                    type,
+                    amount,
+                    merchant,
+                    category,
+                    date,
+                    note,
+                    createdAt: now
+                };
+                txs.push(newTx);
+                toast('Transaksi ditambahkan', 'success');
+            }
+            saveTransactions(txs);
+            closeModal('txModal');
+            document.getElementById('txForm').reset();
+            renderDashboard();
+            renderTransactions();
+        }
+
+        function editTransaction(id) {
+            const txs = getTransactions();
+            const tx = txs.find(t => t.id === id);
+            if (tx) openTxModal(tx);
+        }
+
+        function deleteTransaction(id) {
+            if (!confirm('Hapus transaksi ini?')) return;
+            let txs = getTransactions();
+            txs = txs.filter(t => t.id !== id);
+            saveTransactions(txs);
+            toast('Transaksi dihapus', 'warning');
+            renderDashboard();
+            renderTransactions();
+        }
+
+        // ============================================================
+        //  QRIS SCANNER
+        // ============================================================
+        let scannedData = null;
+        let scannerActive = false;
+
+        async function startScanner() {
+            const container = document.getElementById('scanner-container');
+            const video = document.getElementById('video');
+            const scanBtn = document.getElementById('scanBtn');
+
+            if (scannerActive) {
+                // Stop scanner
+                const stream = video.srcObject;
+                if (stream) {
+                    stream.getTracks().forEach(t => t.stop());
+                }
+                video.srcObject = null;
+                container.style.display = 'none';
+                scanBtn.textContent = '📸 Mulai Scan';
+                scannerActive = false;
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' }
+                });
+                video.srcObject = stream;
+                container.style.display = 'block';
+                scanBtn.textContent = '⏹️ Stop Scan';
+                scannerActive = true;
+
+                // Start scanning via canvas
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const scanInterval = setInterval(() => {
+                    if (!scannerActive) {
+                        clearInterval(scanInterval);
+                        return;
+                    }
+                    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                        canvas.width = video.videoWidth;
+                        canvas.height = video.videoHeight;
+                        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                        // Use a simple QR code detection library from CDN
+                        // We'll use jsQR via dynamic import
+                        if (typeof jsQR !== 'undefined') {
+                            const code = jsQR(imageData.data, imageData.width, imageData.height);
+                            if (code && code.data) {
+                                scannedData = code.data;
+                                document.getElementById('scanResult').style.display = 'block';
+                                document.getElementById('scan-result-content').textContent = scannedData;
+                                // Stop scanning
+                                clearInterval(scanInterval);
+                                const stream2 = video.srcObject;
+                                if (stream2) {
+                                    stream2.getTracks().forEach(t => t.stop());
+                                }
+                                video.srcObject = null;
+                                container.style.display = 'none';
+                                scanBtn.textContent = '📸 Mulai Scan';
+                                scannerActive = false;
+                                toast('QRIS berhasil di-scan!', 'success');
+                            }
+                        } else {
+                            // Fallback: load jsQR from CDN
+                            loadJSQR();
+                        }
+                    }
+                }, 300);
+            } catch (err) {
+                toast('Gagal mengakses kamera: ' + err.message, 'error');
+                container.style.display = 'none';
+                scanBtn.textContent = '📸 Mulai Scan';
+                scannerActive = false;
+            }
+        }
+
+        function loadJSQR() {
+            if (typeof jsQR === 'undefined') {
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+                script.onload = () => {
+                    toast('Library QR loaded, silakan scan ulang', 'info');
+                };
+                document.head.appendChild(script);
+            }
+        }
+
+        function saveQRResult() {
+            if (!scannedData) {
+                toast('Tidak ada hasil scan', 'error');
+                return;
+            }
+            const data = loadData();
+            if (!data.qrHistory) data.qrHistory = [];
+            data.qrHistory.push({
+                id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4),
+                data: scannedData,
+                date: new Date().toISOString()
+            });
+            saveData(data);
+            toast('QRIS tersimpan', 'success');
+            renderQRHistory();
+            document.getElementById('scanResult').style.display = 'none';
+            scannedData = null;
+        }
+
+        function renderQRHistory() {
+            const data = loadData();
+            const history = data.qrHistory || [];
+            const container = document.getElementById('qrHistory');
+            if (history.length === 0) {
+                container.innerHTML = '<p class="text-muted text-center" style="padding:16px 0;">Belum ada scan QRIS</p>';
+            } else {
+                container.innerHTML = history.slice().reverse().map(h => `
+                    <div class="transaction-item" style="padding:8px 0;">
+                        <div style="font-size:20px;">📱</div>
+                        <div class="tx-info">
+                            <div style="font-size:13px;word-break:break-all;">${escHtml(h.data.slice(0, 60))}${h.data.length > 60 ? '...' : ''}</div>
+                            <div class="tx-meta">${new Date(h.date).toLocaleDateString('id-ID', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}</div>
+                        </div>
+                        <button onclick="deleteQR('${h.id}')" style="color:var(--danger);font-size:18px;">🗑️</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function deleteQR(id) {
+            const data = loadData();
+            data.qrHistory = (data.qrHistory || []).filter(h => h.id !== id);
+            saveData(data);
+            renderQRHistory();
+            toast('QRIS dihapus', 'warning');
+        }
+
+        function clearQRHistory() {
+            if (!confirm('Hapus semua riwayat QRIS?')) return;
+            const data = loadData();
+            data.qrHistory = [];
+            saveData(data);
+            renderQRHistory();
+            toast('Riwayat QRIS dihapus', 'warning');
+        }
+
+        // ============================================================
+        //  BUDGET SETTINGS
+        // ============================================================
+        function renderBudgetSettings() {
+            const data = loadData();
+            const b = data.budgets || { daily: 0, weekly: 0, monthly: 0 };
+            document.getElementById('dailyBudgetDisplay').textContent = formatRupiah(b.daily || 0);
+            document.getElementById('weeklyBudgetDisplay').textContent = formatRupiah(b.weekly || 0);
+            document.getElementById('monthlyBudgetDisplay').textContent = formatRupiah(b.monthly || 0);
+            document.getElementById('alarmThreshold').value = data.alarmThreshold || 75;
+        }
+
+        function setBudget(type) {
+            const data = loadData();
+            if (!data.budgets) data.budgets = { daily: 0, weekly: 0, monthly: 0 };
+            const current = data.budgets[type] || 0;
+            const val = prompt('Masukkan budget ' + type + ' (Rp):', current);
+            if (val === null) return;
+            const num = parseFloat(val);
+            if (isNaN(num) || num < 0) {
+                toast('Masukkan angka yang valid', 'error');
+                return;
+            }
+            data.budgets[type] = num;
+            saveData(data);
+            renderBudgetSettings();
+            renderDashboard();
+            toast('Budget ' + type + ' diperbarui', 'success');
+        }
+
+        function saveBudget() {
+            const input = document.getElementById('budgetInput');
+            const val = parseFloat(input.value);
+            if (isNaN(val) || val < 0) {
+                toast('Masukkan angka yang valid', 'error');
+                return;
+            }
+            const data = loadData();
+            if (!data.budgets) data.budgets = { daily: 0, weekly: 0, monthly: 0 };
+            data.budgets.monthly = val;
+            saveData(data);
+            closeModal('budgetModal');
+            renderDashboard();
+            renderBudgetSettings();
+            toast('Budget bulanan diperbarui', 'success');
+        }
+
+        function saveAlarmThreshold() {
+            const val = parseInt(document.getElementById('alarmThreshold').value);
+            const data = loadData();
+            data.alarmThreshold = val;
+            saveData(data);
+            // Reset alarm triggers
+            const keys = Object.keys(localStorage);
+            keys.filter(k => k.startsWith('alarm_triggered_')).forEach(k => localStorage.removeItem(k));
+            toast('Threshold alarm: ' + val + '%', 'info');
+        }
+
+        function testAlarm() {
+            const data = loadData();
+            const threshold = data.alarmThreshold || 75;
+            const txs = getTransactions();
+            const totalExpense = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+            const monthlyBudget = data.budgets?.monthly || 0;
+            const pct = monthlyBudget > 0 ? (totalExpense / monthlyBudget) * 100 : 0;
+            const remaining = monthlyBudget - totalExpense;
+            showBudgetAlarm(Math.min(100, pct), remaining, threshold);
+        }
+
+        // ============================================================
+        //  EXPORT
+        // ============================================================
+        function exportCSV() {
+            const txs = getTransactions();
+            if (txs.length === 0) {
+                toast('Tidak ada data untuk diexport', 'error');
+                return;
+            }
+            let csv = 'Tanggal,Jenis,Kategori,Merchant,Nominal,Catatan\n';
+            txs.forEach(t => {
+                csv +=
+                    `${t.date},${t.type},${t.category || ''},${t.merchant || ''},${t.amount},${t.note || ''}\n`;
+            });
+            downloadFile(csv, 'transactions.csv', 'text/csv');
+            toast('CSV diexport', 'success');
+        }
+
+        function exportJSON() {
+            const txs = getTransactions();
+            if (txs.length === 0) {
+                toast('Tidak ada data untuk diexport', 'error');
+                return;
+            }
+            const data = JSON.stringify(txs, null, 2);
+            downloadFile(data, 'transactions.json', 'application/json');
+            toast('JSON diexport', 'success');
+        }
+
+        function printReport() {
+            window.print();
+        }
+
+        function downloadFile(content, filename, mime) {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ============================================================
+        //  CLEAR DATA
+        // ============================================================
+        function clearAllData() {
+            if (!confirm('Hapus SEMUA data? Ini tidak bisa dibatalkan!')) return;
+            if (!confirm('Yakin?')) return;
+            localStorage.removeItem(APP_KEY);
+            localStorage.removeItem(SESSION_KEY);
+            // Clear alarm triggers
+            const keys = Object.keys(localStorage);
+            keys.filter(k => k.startsWith('alarm_triggered_')).forEach(k => localStorage.removeItem(k));
+            toast('Semua data telah dihapus', 'warning');
+            location.reload();
+        }
+
+        // ============================================================
+        //  INIT
+        // ============================================================
+        function renderApp() {
+            const user = getCurrentUser();
+            const loginPage = document.getElementById('page-login');
+            const dashboardPage = document.getElementById('page-dashboard');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const userDisplay = document.getElementById('userDisplay');
+
+            if (user) {
+                loginPage.classList.remove('active');
+                dashboardPage.classList.add('active');
+                logoutBtn.style.display = 'inline-block';
+                userDisplay.textContent = '👤 ' + user.name;
+                // Show all pages
+                document.querySelectorAll('.page:not(#page-login)').forEach(p => p.style.display = 'block');
+                // Navigate to dashboard
+                navigateTo('dashboard');
+            } else {
+                loginPage.classList.add('active');
+                dashboardPage.classList.remove('active');
+                logoutBtn.style.display = 'none';
+                userDisplay.textContent = 'Offline';
+                document.querySelectorAll('.page:not(#page-login)').forEach(p => p.style.display = 'block');
+                document.querySelectorAll('.page:not(#page-login)').forEach(p => p.classList.remove('active'));
+                // Show login
+                showLoginForm('email');
+            }
+        }
+
+        // Load theme first
+        loadTheme();
+
+        // Load jsQR library
+        loadJSQR();
+
+        // Render app
+        renderApp();
+
+        // Handle back button for modal
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.open').forEach(el => el.classList.remove('open'));
+            }
+        });
+
+        // Set default date for tx form
+        document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+
+        console.log('💰 SplitBudget loaded successfully!');
+        console.log('📱 Offline financial app in 1 file HTML');
+    </script>
+</body>
+</html>
